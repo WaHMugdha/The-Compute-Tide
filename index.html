@@ -32,6 +32,12 @@
   select{background:#0e2740;color:#e6f4f1;border:1.5px solid #4cc9f0;font:inherit}
   input[type=range]{accent-color:#4cc9f0;vertical-align:middle}
 </style>
+<style>
+  html{height:100%;min-height:0;overflow:hidden}
+  body{width:1600px;height:auto;min-height:0;transform-origin:0 0;padding:12px 24px}
+  main{min-height:0;flex:none;align-items:stretch}
+  p{margin:3px 0}
+</style>
 </head>
 <body>
 <header>
@@ -80,7 +86,7 @@ function draw() {
   const line = records.filter(d => d.y <= year);
   $("status").textContent = `Showing ${picked.length} models with compute estimates · ${org === "All" ? "All organisations" : org} · 2010–${year}`;
 
-  const W = $("left").clientWidth - 34, H = Math.max(420, $("left").clientHeight - 150);
+  const W = $("left").clientWidth - 34, H = 500;
   const base = {width: W, marginLeft: 55, x: {type: "time", domain: [new Date(2010,0,1), new Date(2027,0,1)], label: null}};
   const x1 = d => new Date(d.year,0,1), x2 = d => new Date(d.year+1,0,1);
   const pos = {x: "date", y: "c"};
@@ -114,6 +120,7 @@ function draw() {
     note("Training compute by publication date (logarithmic scale). Each point is a model; the white line traces the largest value recorded to date."), tide,
     note("Annual share of models by type of releasing organisation."), strip,
     note("Data coverage: annual share of models with no reported compute estimate (excluded from the main chart)."), fog);
+  fit();
 }
 
 function drawGap() {
@@ -124,12 +131,13 @@ function drawGap() {
   const h = document.createElement("h2"); h.textContent = "Distance from the frontier";
   const p = document.createElement("p"); p.textContent = "Orders of magnitude below the record at the time of publication (1 = one tenth; 2 = one hundredth). Yellow lines mark medians. Covers all years; unaffected by the filters.";
   $("right").replaceChildren(h, p, Plot.plot({
-    width: $("right").clientWidth - 34, height: Math.max(400, $("right").clientHeight - 60), marginRight: 110,
+    width: $("right").clientWidth - 34, height: 620, marginRight: 110,
     x: {label: "Orders of magnitude →", ticks: 3}, y: {axis: null}, fy: {domain: types, label: null},
     marks: [
       Plot.areaY(gaps, Plot.binX({y: "proportion-facet"}, {x: "gap", fx: "period", fy: "type", fill: "#4cc9f0", curve: "basis"})),
       Plot.ruleX(gaps, Plot.groupZ({x: "median"}, {x: "gap", fx: "period", fy: "type", stroke: "#ffbe0b", strokeWidth: 2}))
     ]}));
+  fit();
 }
 
 function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
@@ -141,7 +149,12 @@ $("play").onclick = () => {
 };
 $("year").oninput = () => { stop(); draw(); };
 $("org").onchange = draw;
-window.onresize = () => { draw(); drawGap(); };
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / document.body.offsetHeight);
+  document.body.style.transform = `translateX(${(innerWidth - 1600 * k) / 2}px) scale(${k})`;
+}
+window.onresize = fit;
+document.fonts.ready.then(fit);
 fetch("all_ai_models.csv")
   .then(r => { if (!r.ok) throw new Error(); return r.text(); })
   .then(t => { load(t); drawGap(); })
