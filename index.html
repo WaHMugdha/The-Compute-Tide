@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The compute tide</title>
+<title>The Compute Tide · Mugdha Walawalkar</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
 <style>
@@ -35,15 +35,15 @@
 </head>
 <body>
 <header>
-  <h1>AI’s record training runs keep climbing, and industry now releases most models</h1>
+  <h1>The Compute Tide: Training Compute at the AI Frontier, 2010–2026<br><small style="font-size:14px;font-weight:400;color:#a9c7d6">Mugdha Walawalkar</small></h1>
   <button id="play">Play</button>
   <label><input type="range" id="year" min="2010" max="2026" value="2026"> <b id="yl">2026</b></label>
-  <label>Highlight <select id="org"><option>All</option></select></label>
+  <label>Organisation <select id="org"><option>All</option></select></label>
 </header>
-<p><b>Training compute</b> is the number of calculations used to train an AI model. This dashboard asks who is setting new records, and how far behind everyone else is.</p>
+<p><b>Training compute</b> is the number of calculations used to train an AI model. This dashboard examines how the largest training runs have grown, which types of organisation release models, and how far other models trail the frontier.</p>
 <p id="status">Loading…</p>
 <main><section id="left"></section><section id="right"></section></main>
-<p>Compute values are estimates. The timeline starts in 2010. Source file: all_ai_models.csv.</p>
+<p>Notes: compute values are estimates; the timeline begins in 2010. Source file: all_ai_models.csv.</p>
 <script>
 const $ = id => document.getElementById(id);
 const domains = ["Language","Multimodal","Vision","Biology","Other"], colours = ["#4cc9f0","#ff5da2","#ffbe0b","#80ed99","#8d99ae"];
@@ -78,7 +78,7 @@ function draw() {
   const shown = all.filter(d => d.y <= year);
   const picked = shown.filter(d => org === "All" || d.orgs.includes(org));
   const line = records.filter(d => d.y <= year);
-  $("status").textContent = `${picked.length} models with known compute, ${org === "All" ? "all organisations" : org}, 2010–${year}`;
+  $("status").textContent = `Showing ${picked.length} models with compute estimates · ${org === "All" ? "All organisations" : org} · 2010–${year}`;
 
   const W = $("left").clientWidth - 34, H = Math.max(420, $("left").clientHeight - 150);
   const base = {width: W, marginLeft: 55, x: {type: "time", domain: [new Date(2010,0,1), new Date(2027,0,1)], label: null}};
@@ -111,9 +111,9 @@ function draw() {
     marks: [Plot.rectY(unknown, {x1, x2, y: "share", fill: "#8d99ae"}), Plot.ruleY([0])]});
   const note = t => Object.assign(document.createElement("p"), {textContent: t});
   $("left").replaceChildren(
-    note("Each dot is one model; the white line is the record so far. The scale is logarithmic: equal steps mean equal multiples."), tide,
-    note("Who released the models each year, as a share of all models in the data."), strip,
-    note("Share of each year’s models with no compute figure, so they cannot be plotted above."), fog);
+    note("Training compute by publication date (logarithmic scale). Each point is a model; the white line traces the largest value recorded to date."), tide,
+    note("Annual share of models by type of releasing organisation."), strip,
+    note("Data coverage: annual share of models with no reported compute estimate (excluded from the main chart)."), fog);
 }
 
 function drawGap() {
@@ -121,11 +121,11 @@ function drawGap() {
   const gaps = data.filter(d => d.c > 0 && d.y >= 2010).map(d => ({
     gap: Math.log10(records.findLast(r => r.date <= d.date).c / d.c), type: d.type,
     period: d.y < 2016 ? "2010–15" : d.y < 2021 ? "2016–20" : "2021–26"}));
-  const h = document.createElement("h2"); h.textContent = "How far behind the frontier?";
-  const p = document.createElement("p"); p.textContent = "1 means 10 times less compute than the record at the time; 2 means 100 times less. Yellow = median. All years; this chart does not follow the controls.";
+  const h = document.createElement("h2"); h.textContent = "Distance from the frontier";
+  const p = document.createElement("p"); p.textContent = "Orders of magnitude below the record at the time of publication (1 = one tenth; 2 = one hundredth). Yellow lines mark medians. Covers all years; unaffected by the filters.";
   $("right").replaceChildren(h, p, Plot.plot({
     width: $("right").clientWidth - 34, height: Math.max(400, $("right").clientHeight - 60), marginRight: 110,
-    x: {label: "Behind →", ticks: 3}, y: {axis: null}, fy: {domain: types, label: null},
+    x: {label: "Orders of magnitude →", ticks: 3}, y: {axis: null}, fy: {domain: types, label: null},
     marks: [
       Plot.areaY(gaps, Plot.binX({y: "proportion-facet"}, {x: "gap", fx: "period", fy: "type", fill: "#4cc9f0", curve: "basis"})),
       Plot.ruleX(gaps, Plot.groupZ({x: "median"}, {x: "gap", fx: "period", fy: "type", stroke: "#ffbe0b", strokeWidth: 2}))
