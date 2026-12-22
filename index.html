@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The compute tide</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/dist/plot.umd.min.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#fff;color:#222;font-family:system-ui,sans-serif}
+  body{display:flex;flex-direction:column;padding:10px 16px;box-sizing:border-box}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+  h1{font-size:20px;margin:0 auto 0 0}
+  h2{font-size:14px;margin:4px 0}
+  main{flex:1;min-height:0;display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-top:8px}
+  p{margin:4px 0;font-size:13px}
+  button{background:#13808a;color:#fff;border:0;border-radius:999px;padding:7px 18px;font-weight:600;cursor:pointer}
+  select{border:2px solid #13808a;border-radius:999px;padding:5px 12px}
+  input[type=range]{accent-color:#13808a}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI’s record training runs keep climbing, and industry now releases most models</h1>
+  <button id="play">Play</button>
+  <label><input type="range" id="year" min="2010" max="2026" value="2026"> <b id="yl">2026</b></label>
+  <label>Highlight <select id="org"><option>All</option></select></label>
+  <button id="full">Full screen</button>
+</header>
+<p><b>Training compute</b> is the number of calculations used to train an AI model. This dashboard asks who is setting new records, and how far behind everyone else is.</p>
+<p id="status">Loading…</p>
+<main><section id="left"></section><section id="right"></section></main>
+<p>Compute values are estimates. The timeline starts in 2010. Source file: all_ai_models.csv.</p>
+<script>
+const $ = id => document.getElementById(id);
+const domains = ["Language","Multimodal","Vision","Biology","Other"], colours = ["#0072B2","#CC79A7","#D55E00","#009E73","#999999"];
+const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#3f2a6d","#7b64ad","#b3a3d6","#ddd5ee","#eeeeee"];
+const split = s => (s || "").split(",").map(x => x.trim()).filter(Boolean);
+const num = s => s ? +s.replace(/,/g, "") : null;
+let data = [], records = [], timer = null;
+
+function load(text) {
+  data = d3.csvParse(text).map(d => {
+    const date = new Date(d["Publication date"]);
+    const all = split(d["Domain"]);
+    return {model: d["Model"], date, y: date.getFullYear(),
+      c: num(d["Training compute (FLOP)"]), lo: num(d["Training compute lower bound"]), hi: num(d["Training compute upper bound"]),
+      orgs: split(d["Organization"]), type: split(d["Organization categorization"])[0] ?? "Unknown",
+      group: domains.find(g => all.includes(g)) ?? "Other"};
+  }).filter(d => !isNaN(d.date));
+  let max = 0;
+  records = data.filter(d => d.c > 0).sort((a, b) => a.date - b.date).filter(d => d.c > max && (max = d.c));
+  if (!records.length) { $("status").textContent = "No usable rows found. Check all_ai_models.csv."; return; }
+  const top = d3.groupSort(data.flatMap(d => d.orgs), v => -v.length, d => d).slice(0, 25);
+  $("org").replaceChildren(...["All", ...top].map(o => new Option(o)));
+  draw();
+}
+
+function draw() {
+  if (!records.length) return;
+  const year = +$("year").value, org = $("org").value;
+  $("yl").textContent = year;
+  const recent = data.filter(d => d.y >= 2010);
+  const all = recent.filter(d => d.c > 0);
+  const shown = all.filter(d => d.y <= year);
+  const picked = shown.filter(d => org === "All" || d.orgs.includes(org));
+  const line = records.filter(d => d.y <= year);
+  $("status").textContent = `${picked.length} models with known compute, ${org === "All" ? "all organisations" : org}, 2010–${year}`;
+
+  const W = $("left").clientWidth, H = Math.max(420, $("left").clientHeight - 150);
+  const base = {width: W, marginLeft: 55, x: {type: "time", domain: [new Date(2010,0,1), new Date(2027,0,1)], label: null}};
+  const x1 = d => new Date(d.year,0,1), x2 = d => new Date(d.year+1,0,1);
+  const pos = {x: "date", y: "c"};
+  const sup = v => "10" + String(Math.round(Math.log10(v))).replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
+
+  const tide = Plot.plot({...base, height: H * 0.68,
+    y: {type: "log", domain: d3.extent(all, d => d.c), tickFormat: sup, label: "Training compute (FLOP)"},
+    color: {legend: true, domain: domains, range: colours},
+    marks: [
+      Plot.dot(shown, {...pos, fill: "#ccc", r: 2}),
+      org === "All" ? null : Plot.ruleX(picked.filter(d => d.lo && d.hi), {x: "date", y1: "lo", y2: "hi", stroke: "group", strokeOpacity: 0.5}),
+      Plot.dot(picked, {...pos, fill: "group", r: org === "All" ? 2.5 : 5, title: "model", tip: true}),
+      Plot.line(line, {...pos, curve: "step-after", stroke: "#222", strokeWidth: 2, clip: true}),
+      Plot.text(line.slice(-1), {...pos, text: d => `Record: ${d.model}`, textAnchor: "end", dx: -8, dy: -10, fontWeight: "bold", stroke: "white", fill: "#222"}),
+      Plot.text([String(year)], {frameAnchor: "top-left", dx: 10, dy: 10, fontSize: 40, fill: "#bbb"})
+    ]});
+
+  const years = d3.rollups(recent.filter(d => d.y <= year), v => v, d => d.y);
+  const shares = years.flatMap(([y, v]) => d3.rollups(v, g => g.length, d => d.type).map(([type, n]) => ({year: y, type, n})));
+  const unknown = years.map(([y, v]) => ({year: y, share: d3.mean(v, d => d.c > 0 ? 0 : 1)}));
+
+  const strip = Plot.plot({...base, height: H * 0.17,
+    y: {label: "Share of models", tickFormat: "%", ticks: 2},
+    color: {legend: true, domain: types, range: typeColours},
+    marks: [Plot.rectY(shares, {x1, x2, y: "n", fill: "type", offset: "normalize"})]});
+  const fog = Plot.plot({...base, height: H * 0.15,
+    y: {label: "Compute unknown", domain: [0,1], tickFormat: "%", ticks: 2},
+    marks: [Plot.rectY(unknown, {x1, x2, y: "share", fill: "#777"}), Plot.ruleY([0])]});
+  const note = t => Object.assign(document.createElement("p"), {textContent: t});
+  $("left").replaceChildren(
+    note("Each dot is one model; the black line is the record so far. The scale is logarithmic: equal steps mean equal multiples."), tide,
+    note("Who released the models each year, as a share of all models in the data."), strip,
+    note("Share of each year’s models with no compute figure, so they cannot be plotted above."), fog);
+}
+
+function drawGap() {
+  if (!records.length) return;
+  const gaps = data.filter(d => d.c > 0 && d.y >= 2010).map(d => ({
+    gap: Math.log10(records.findLast(r => r.date <= d.date).c / d.c), type: d.type,
+    period: d.y < 2016 ? "2010–15" : d.y < 2021 ? "2016–20" : "2021–26"}));
+  const h = document.createElement("h2"); h.textContent = "How far behind the frontier?";
+  const p = document.createElement("p"); p.textContent = "1 means 10 times less compute than the record at the time; 2 means 100 times less. Orange = median. All years; this chart does not follow the controls.";
+  $("right").replaceChildren(h, p, Plot.plot({
+    width: $("right").clientWidth, height: Math.max(400, $("right").clientHeight - 60), marginRight: 110,
+    x: {label: "Behind →", ticks: 3}, y: {axis: null}, fy: {domain: types, label: null},
+    marks: [
+      Plot.areaY(gaps, Plot.binX({y: "proportion-facet"}, {x: "gap", fx: "period", fy: "type", fill: "#7b64ad", curve: "basis"})),
+      Plot.ruleX(gaps, Plot.groupZ({x: "median"}, {x: "gap", fx: "period", fy: "type", stroke: "#D55E00", strokeWidth: 2}))
+    ]}));
+}
+
+function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+$("play").onclick = () => {
+  if (timer) return stop();
+  if (!records.length) return;
+  $("year").value = 2010; draw(); $("play").textContent = "Pause";
+  timer = setInterval(() => { $("year").value = +$("year").value + 1; draw(); if (+$("year").value >= 2026) stop(); }, 900);
+};
+$("year").oninput = () => { stop(); draw(); };
+$("org").onchange = draw;
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+window.onresize = () => { draw(); drawGap(); };
+fetch("all_ai_models.csv")
+  .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+  .then(t => { load(t); drawGap(); })
+  .catch(() => { $("status").textContent = "Could not load all_ai_models.csv. It must be uploaded next to index.html on GitHub Pages."; });
+</script>
+</body>
+</html>
