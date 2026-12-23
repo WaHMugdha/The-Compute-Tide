@@ -27,3 +27,4 @@ section svg{--plot-background:#0e2740}
   select{max-width:220px}
   input[type=range]{width:180px}
 }
+section svg{overflow:visible}

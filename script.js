@@ -32,19 +32,21 @@ function load(text) {
 function drawStill() {
   const recent = data.filter(d => d.y >= 2010);
   const years = d3.rollups(recent, v => v, d => d.y);
-  const shares = years.flatMap(([year, v]) => d3.rollups(v, g => g.length, d => d.type).map(([type, n]) => ({year, type, n})));
+  const shares = years.flatMap(([year, v]) => d3.rollups(v, g => g.length, d => d.type).map(([type, n]) => ({year, type, n, total: v.length})));
   const unknown = years.map(([year, v]) => ({year, share: d3.mean(v, d => d.c > 0 ? 0 : 1)}));
   put(3, {height: 230, x: time, y: {tickFormat: "%", label: null},
     color: {legend: true, domain: types, range: typeColours},
-    marks: [Plot.rectY(shares, {x1, x2, y: "n", fill: "type", offset: "normalize"})]});
+    marks: [Plot.rectY(shares, {x1, x2, y: "n", fill: "type", offset: "normalize", tip: true,
+      title: d => `${d.type}, ${d.year}\n${d.n} of ${d.total} models (${Math.round(100 * d.n / d.total)}%)`})]});
   put(4, {height: 260, x: time, y: {domain: [0,1], tickFormat: "%", label: null, grid: true},
-    marks: [Plot.rectY(unknown, {x1, x2, y: "share", fill: "#8d99ae"})]});
+    marks: [Plot.rectY(unknown, {x1, x2, y: "share", fill: "#8d99ae", tip: true,
+      title: d => `${d.year}\n${Math.round(100 * d.share)}% of models have no compute estimate`})]});
   const rows = data.filter(d => d.y >= 2015).flatMap(d => d.domains.map(domain => ({domain, y: d.y})));
   const fields = d3.groupSort(rows, v => -v.length, d => d.domain).slice(0, 8);
   put(5, {height: 260, marginLeft: 110, padding: 0.05,
     x: {tickFormat: d => "’" + String(d).slice(2), label: null}, y: {domain: fields, label: null},
     color: {type: "sqrt", range: ["#163a5c", "#f1e9da"], interpolate: "rgb"},
-    marks: [Plot.cell(rows.filter(d => fields.includes(d.domain)), Plot.group({fill: "count", title: "count"}, {x: "y", y: "domain"}))]});
+    marks: [Plot.cell(rows.filter(d => fields.includes(d.domain)), Plot.group({fill: "count", title: v => `${v[0].domain}, ${v[0].y}\n${v.length} models`}, {x: "y", y: "domain", tip: true}))]});
 }
 
 // charts that follow the slider and Play button
@@ -85,7 +87,8 @@ function draw() {
     marks: [
       Plot.ruleY([0], {stroke: "#fff"}),
       Plot.line(medians, {x: "date", y: "gap", stroke: "type", strokeWidth: 3, clip: true}),
-      Plot.dot(medians, {x: "date", y: "gap", fill: "type", r: 4, clip: true})]});
+      Plot.dot(medians, {x: "date", y: "gap", fill: "type", r: 4, clip: true, tip: true,
+        title: d => `${d.type}, ${d.date.getFullYear()}\n${d.gap.toFixed(1)} orders of magnitude behind`})]});
 
   const count = list => d3.rollups(list.flatMap(d => d.orgs), v => v.length, d => d);
   const orgs = count(data.filter(d => d.y >= 2010 && d.y <= year && inDomain(d))).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([name, n]) => ({name, n}));
@@ -93,7 +96,7 @@ function draw() {
     x: {label: null, domain: [0, d3.max(count(data.filter(d => d.y >= 2010)), d => d[1])]},
     y: {domain: orgs.map(d => d.name), label: null},
     marks: [
-      Plot.barX(orgs, {x: "n", y: "name", fill: d => d.name === org ? "#ffffff" : "#6c8ebf"}),
+      Plot.barX(orgs, {x: "n", y: "name", fill: d => d.name === org ? "#ffffff" : "#6c8ebf", tip: true, title: d => `${d.name}\n${d.n} models`}),
       Plot.text(orgs, {x: "n", y: "name", text: "n", dx: 4, textAnchor: "start"})]});
   box(6).querySelectorAll('g[aria-label="bar"] rect').forEach((bar, i) => {
     bar.style.cursor = "pointer";
