@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const domains = ["Language","Multimodal","Vision","Biology","Other"], colours = ["#4cc9f0","#ff5da2","#ffbe0b","#80ed99","#8d99ae"];
-const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#e4572e","#9b7bff","#f1e9da","#b07d56","#3b5873"];
+const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#e9d8a6","#0a9396","#ee9b00","#94d2bd","#3b5873"];
 const split = s => (s || "").split(",").map(x => x.trim()).filter(Boolean);
 const num = s => s ? +s.replace(/,/g, "") : null;
 let data = [], records = [], timer = null, domain = "All";
