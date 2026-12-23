@@ -28,3 +28,12 @@ section svg{--plot-background:#0e2740}
   input[type=range]{width:180px}
 }
 section svg{overflow:visible}
+/* small panels grow on hover (laptop layout only) */
+@media (min-width:900px) and (hover:hover){
+  #c3,#c4,#c5,#c6{position:relative;transition:transform .25s ease}
+  #c3:hover,#c4:hover,#c5:hover,#c6:hover{transform:scale(1.9);z-index:10;box-shadow:0 12px 40px #000c;transition-delay:.3s}
+  #c3{transform-origin:left bottom}
+  #c4{transform-origin:35% bottom}
+  #c5{transform-origin:65% bottom}
+  #c6{transform-origin:right bottom}
+}
