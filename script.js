@@ -113,6 +113,8 @@ $("org").onchange = draw;
 window.onresize = fit;
 document.fonts.ready.then(fit);
 fetch("all_ai_models.csv")
-  .then(r => { if (!r.ok) throw new Error(); return r.text(); })
+  .then(r => { if (!r.ok) throw new Error(`all_ai_models.csv was not found (${r.status}). Check the file name and folder.`); return r.text(); })
   .then(load)
-  .catch(() => { $("status").textContent = "Could not load all_ai_models.csv. It must be uploaded next to index.html on GitHub Pages."; });
+  .catch(e => { $("status").textContent = location.protocol === "file:"
+    ? "This page was opened from your computer. Open your github.io link instead."
+    : "Could not show the data: " + e.message; });
