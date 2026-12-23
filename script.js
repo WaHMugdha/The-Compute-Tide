@@ -109,7 +109,7 @@ function drawGap() {
   const h = document.createElement("h2"); h.textContent = "Distance from the frontier"; h.style.setProperty("--k", "#ffbe0b");
   const p = document.createElement("p"); p.textContent = "Orders of magnitude below the record at the time of publication (1 = one tenth; 2 = one hundredth). Yellow lines mark medians. Builds up to the selected year; covers all organisations.";
   $("right").replaceChildren(h, p, Plot.plot({
-    width: $("right").clientWidth - 34, height: 620, marginRight: 110,
+    width: $("right").clientWidth - 34, height: 620, marginLeft: 140, marginRight: 15,
     x: {label: "Orders of magnitude →", ticks: 3, domain: [0, far]}, fx: {domain: ["2010–15", "2016–20", "2021–26"]}, y: {axis: null}, fy: {domain: types, label: null},
     marks: [
       Plot.areaY(gaps, Plot.binX({y: "proportion-facet"}, {x: "gap", fx: "period", fy: "type", fill: "#4cc9f0", curve: "basis"})),
