@@ -66,7 +66,7 @@ function draw() {
     marks: [
       Plot.dot(shown, {...pos, fill: "#3b5873", r: 2}),
       org === "All" ? null : Plot.ruleX(picked.filter(d => d.lo && d.hi), {x: "date", y1: "lo", y2: "hi", stroke: "group", strokeOpacity: 0.5}),
-      Plot.dot(picked, {...pos, fill: "group", r: org === "All" ? 2.5 : 5, title: "model", tip: true}),
+      Plot.dot(picked, {...pos, fill: "group", r: org === "All" ? 2.5 : 5, title: d => `${d.model}\nDomains: ${d.domains.join(", ") || "not listed"}`, tip: true}),
       Plot.line(line, {...pos, curve: "step-after", stroke: "#fff", strokeWidth: 2, clip: true}),
       Plot.text(line.slice(-1), {...pos, text: d => `Record: ${d.model}`, textAnchor: "end", dx: -8, dy: -10, fontWeight: "bold", stroke: "#0e2740", fill: "#fff"}),
       Plot.text([String(year)], {frameAnchor: "top-left", dx: 10, dy: 10, fontSize: 44, fill: "#5f86a3"})
