@@ -1,9 +1,9 @@
 const $ = id => document.getElementById(id);
 const domains = ["Language","Multimodal","Vision","Biology","Other"], colours = ["#4cc9f0","#ff5da2","#ffbe0b","#80ed99","#8d99ae"];
-const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#ff7a59","#4cc9f0","#80ed99","#c9b6e4","#3b5873"];
+const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#e4572e","#9b7bff","#f1e9da","#b07d56","#3b5873"];
 const split = s => (s || "").split(",").map(x => x.trim()).filter(Boolean);
 const num = s => s ? +s.replace(/,/g, "") : null;
-let data = [], records = [], timer = null;
+let data = [], records = [], timer = null, domain = "All";
 
 const box = i => $("c" + i).querySelector("div");
 const put = (i, options) => box(i).replaceChildren(Plot.plot({width: box(i).clientWidth, ...options}));
@@ -42,7 +42,7 @@ function drawStill() {
   const fields = d3.groupSort(rows, v => -v.length, d => d.domain).slice(0, 8);
   put(5, {height: 260, marginLeft: 110, padding: 0.05,
     x: {tickFormat: d => "’" + String(d).slice(2), label: null}, y: {domain: fields, label: null},
-    color: {type: "sqrt", range: ["#163a5c", "#80ed99"], interpolate: "rgb"},
+    color: {type: "sqrt", range: ["#163a5c", "#f1e9da"], interpolate: "rgb"},
     marks: [Plot.cell(rows.filter(d => fields.includes(d.domain)), Plot.group({fill: "count", title: "count"}, {x: "y", y: "domain"}))]});
 }
 
@@ -51,11 +51,12 @@ function draw() {
   if (!records.length) return;
   const year = +$("year").value, org = $("org").value;
   $("yl").textContent = year;
+  const inDomain = d => domain === "All" || d.group === domain;
   const all = data.filter(d => d.y >= 2010 && d.c > 0);
-  const shown = all.filter(d => d.y <= year);
+  const shown = all.filter(d => d.y <= year && inDomain(d));
   const picked = shown.filter(d => org === "All" || d.orgs.includes(org));
   const line = records.filter(d => d.y <= year);
-  $("status").textContent = `Showing ${picked.length} models with compute estimates · ${org === "All" ? "All organisations" : org} · 2010–${year}`;
+  $("status").textContent = `Showing ${picked.length} models with compute estimates · ${org === "All" ? "All organisations" : org} · ${domain === "All" ? "All domains" : domain} · 2010–${year}`;
   const pos = {x: "date", y: "c"};
   const sup = v => "10" + String(Math.round(Math.log10(v))).replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]);
 
@@ -86,17 +87,36 @@ function draw() {
       Plot.dot(medians, {x: "date", y: "gap", fill: "type", r: 4, clip: true})]});
 
   const count = list => d3.rollups(list.flatMap(d => d.orgs), v => v.length, d => d);
-  const orgs = count(data.filter(d => d.y >= 2010 && d.y <= year)).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([name, n]) => ({name, n}));
+  const orgs = count(data.filter(d => d.y >= 2010 && d.y <= year && inDomain(d))).sort((a, b) => b[1] - a[1]).slice(0, 9).map(([name, n]) => ({name, n}));
   put(6, {height: 260, marginLeft: 150, marginRight: 35,
     x: {label: null, domain: [0, d3.max(count(data.filter(d => d.y >= 2010)), d => d[1])]},
     y: {domain: orgs.map(d => d.name), label: null},
     marks: [
-      Plot.barX(orgs, {x: "n", y: "name", fill: d => d.name === org ? "#ffbe0b" : "#ff5da2"}),
+      Plot.barX(orgs, {x: "n", y: "name", fill: d => d.name === org ? "#ffffff" : "#6c8ebf"}),
       Plot.text(orgs, {x: "n", y: "name", text: "n", dx: 4, textAnchor: "start"})]});
+  box(6).querySelectorAll('g[aria-label="bar"] rect').forEach((bar, i) => {
+    bar.style.cursor = "pointer";
+    bar.onclick = () => pick(orgs[i].name);
+  });
   fit();
 }
 
+// clicking a bar highlights that organisation; clicking it again clears it
+function pick(name) {
+  const menu = $("org");
+  if (![...menu.options].some(o => o.value === name)) menu.add(new Option(name));
+  menu.value = menu.value === name ? "All" : name;
+  draw();
+}
+
+document.querySelectorAll("#domains button").forEach(b => b.onclick = () => {
+  domain = b.textContent;
+  document.querySelectorAll("#domains button").forEach(x => x.classList.toggle("on", x === b));
+  draw();
+});
+
 function fit() {
+  if (innerWidth < 900) { document.body.style.transform = "none"; return; }
   const k = Math.min(innerWidth / 1800, innerHeight / document.body.offsetHeight);
   document.body.style.transform = `translateX(${(innerWidth - 1800 * k) / 2}px) scale(${k})`;
 }
@@ -110,7 +130,12 @@ $("play").onclick = () => {
 };
 $("year").oninput = () => { stop(); draw(); };
 $("org").onchange = draw;
-window.onresize = fit;
+let lastWidth = innerWidth;
+window.onresize = () => {
+  if (innerWidth === lastWidth) return fit();   // phones resize when the address bar moves
+  lastWidth = innerWidth;
+  if (records.length) { drawStill(); draw(); }
+};
 document.fonts.ready.then(fit);
 fetch("all_ai_models.csv")
   .then(r => { if (!r.ok) throw new Error(`all_ai_models.csv was not found (${r.status}). Check the file name and folder.`); return r.text(); })

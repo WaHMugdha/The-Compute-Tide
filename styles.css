@@ -12,3 +12,18 @@ section{grid-column:span 3;min-width:0;background:#0e2740;border-radius:14px;bor
 #c2{grid-column:span 4}
 h2{margin:2px 0;font-size:18px;color:var(--k)}
 section svg{--plot-background:#0e2740}
+#domains{display:flex;gap:8px;align-items:center;margin:8px 0}
+#domains button{background:transparent;color:#e6f4f1;border:1.5px solid #4cc9f0;padding:4px 14px}
+#domains button.on{background:#4cc9f0;color:#07192b}
+@media (max-width:899px){
+  html{height:auto;overflow:auto}
+  body{width:auto;padding:12px}
+  h1{font-size:21px}
+  main{grid-template-columns:1fr}
+  section,#c1,#c2{grid-column:1;padding:10px}
+  #domains{flex-wrap:wrap}
+  header{gap:10px}
+  header label{max-width:100%}
+  select{max-width:220px}
+  input[type=range]{width:180px}
+}
