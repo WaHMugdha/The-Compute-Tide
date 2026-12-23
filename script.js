@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const domains = ["Language","Multimodal","Vision","Biology","Other"], colours = ["#4cc9f0","#ff5da2","#ffbe0b","#80ed99","#8d99ae"];
 const types = ["Industry","Academia","Government","Research collective","Unknown"], typeColours = ["#e9d8a6","#0a9396","#ee9b00","#94d2bd","#3b5873"];
 const split = s => (s || "").split(",").map(x => x.trim()).filter(Boolean);
+const orgNames = s => split((s || "").replace(/,\s*(?=(Ltd|Inc|LLC)\b)/g, " "));
 const num = s => s ? +s.replace(/,/g, "") : null;
 let data = [], records = [], timer = null, domain = "All";
 
@@ -15,8 +16,8 @@ function load(text) {
     const date = new Date(d["Publication date"]), all = split(d["Domain"]);
     return {model: d["Model"], date, y: date.getFullYear(),
       c: num(d["Training compute (FLOP)"]), lo: num(d["Training compute lower bound"]), hi: num(d["Training compute upper bound"]),
-      orgs: split(d["Organization"]), domains: all, type: split(d["Organization categorization"])[0] ?? "Unknown",
-      group: domains.find(g => all.includes(g)) ?? "Other"};
+      orgs: orgNames(d["Organization"]), domains: all, type: split(d["Organization categorization"])[0] ?? "Unknown",
+      group: ["Biology","Multimodal","Language","Vision"].find(g => all.includes(g)) ?? "Other"};
   }).filter(d => !isNaN(d.date));
   let max = 0;
   records = data.filter(d => d.c > 0).sort((a, b) => a.date - b.date).filter(d => d.c > max && (max = d.c));
