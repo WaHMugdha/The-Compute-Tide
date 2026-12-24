@@ -43,9 +43,9 @@ function drawStill() {
       title: d => `${d.year}\n${Math.round(100 * d.share)}% of models have no compute estimate`})]});
   const rows = data.filter(d => d.y >= 2015).flatMap(d => d.domains.map(domain => ({domain, y: d.y})));
   const fields = d3.groupSort(rows, v => -v.length, d => d.domain).slice(0, 8);
-  put(5, {height: 350, marginLeft: 130, padding: 0.05,
+  put(5, {height: 300, marginLeft: 130, padding: 0.05,
     x: {tickFormat: d => "’" + String(d).slice(2), label: null}, y: {domain: fields, label: null},
-    color: {type: "sqrt", range: ["#163a5c", "#f1e9da"], interpolate: "rgb"},
+    color: {type: "sqrt", range: ["#163a5c", "#f1e9da"], interpolate: "rgb", legend: true, label: "Models per field per year"},
     marks: [Plot.cell(rows.filter(d => fields.includes(d.domain)), Plot.group({fill: "count", title: v => `${v[0].domain}, ${v[0].y}\n${v.length} models`}, {x: "y", y: "domain", tip: true}))]});
 }
 
